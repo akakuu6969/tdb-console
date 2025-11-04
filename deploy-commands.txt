@@ -1,0 +1,138 @@
+# ========================================
+# КОМАНДЫ ДЛЯ ВЫПОЛНЕНИЯ ЭТАПА 2 НА VPS
+# ========================================
+
+# ВАЖНО: Замените YOUR_VPS_IP на IP-адрес вашего VPS
+# ВАЖНО: Замените your-domain.com на ваш домен
+
+# ----------------------------------------
+# ШАГ 1: Подключение к VPS
+# ----------------------------------------
+ssh root@YOUR_VPS_IP
+# или
+ssh your_user@YOUR_VPS_IP
+
+
+# ----------------------------------------
+# ШАГ 2: Загрузка и выполнение скрипта установки
+# ----------------------------------------
+# Создайте файл vps-setup.sh на сервере:
+nano vps-setup.sh
+
+# Скопируйте содержимое файла vps-setup.sh из проекта
+# Затем выполните:
+chmod +x vps-setup.sh
+./vps-setup.sh
+
+
+# ----------------------------------------
+# АЛЬТЕРНАТИВА: Ручная установка
+# ----------------------------------------
+
+# 2.1 Обновление системы
+sudo apt update && sudo apt upgrade -y
+
+# 2.2 Установка Nginx
+sudo apt install -y nginx
+sudo systemctl start nginx
+sudo systemctl enable nginx
+sudo systemctl status nginx
+
+# 2.3 Установка Certbot
+sudo apt install -y certbot python3-certbot-nginx
+
+# 2.4 Настройка Firewall
+sudo ufw allow 'Nginx Full'
+sudo ufw allow OpenSSH
+sudo ufw enable
+sudo ufw status
+
+# 2.5 Создание директории
+sudo mkdir -p /var/www/tdb-console
+sudo chown -R $USER:$USER /var/www/tdb-console
+ls -la /var/www/
+
+
+# ----------------------------------------
+# ШАГ 3: Загрузка файлов с локальной машины
+# ----------------------------------------
+# Выполните на ВАШЕМ ПК (в PowerShell):
+# cd C:\Users\User\StudioProjects\TDB_console
+# scp tdb-console-dist.zip user@YOUR_VPS_IP:/var/www/tdb-console/
+
+
+# ----------------------------------------
+# ШАГ 4: Распаковка на сервере
+# ----------------------------------------
+cd /var/www/tdb-console
+unzip tdb-console-dist.zip
+ls -la
+
+# Если unzip не установлен:
+sudo apt install -y unzip
+
+
+# ----------------------------------------
+# ШАГ 5: Настройка Nginx
+# ----------------------------------------
+sudo nano /etc/nginx/sites-available/tdb-console
+
+# Скопируйте содержимое файла nginx-config.conf
+# ВАЖНО: Замените your-domain.com на ваш домен
+
+# Создайте символическую ссылку:
+sudo ln -s /etc/nginx/sites-available/tdb-console /etc/nginx/sites-enabled/
+
+# Удалите default конфиг (опционально):
+sudo rm /etc/nginx/sites-enabled/default
+
+# Проверьте конфигурацию:
+sudo nginx -t
+
+# Перезапустите Nginx:
+sudo systemctl restart nginx
+
+
+# ----------------------------------------
+# ШАГ 6: Настройка SSL (если есть домен)
+# ----------------------------------------
+# Убедитесь, что домен указывает на IP вашего VPS
+# Затем выполните:
+sudo certbot --nginx -d your-domain.com -d www.your-domain.com
+
+# Автоматическое обновление сертификатов:
+sudo certbot renew --dry-run
+
+
+# ----------------------------------------
+# ШАГ 7: Проверка
+# ----------------------------------------
+# Откройте в браузере:
+# http://YOUR_VPS_IP
+# или
+# https://your-domain.com
+
+
+# ----------------------------------------
+# ПОЛЕЗНЫЕ КОМАНДЫ
+# ----------------------------------------
+
+# Проверка статуса Nginx:
+sudo systemctl status nginx
+
+# Просмотр логов Nginx:
+sudo tail -f /var/log/nginx/tdb-console-access.log
+sudo tail -f /var/log/nginx/tdb-console-error.log
+
+# Проверка конфигурации Nginx:
+sudo nginx -t
+
+# Перезапуск Nginx:
+sudo systemctl restart nginx
+
+# Проверка открытых портов:
+sudo netstat -tulpn | grep LISTEN
+
+# Проверка firewall:
+sudo ufw status verbose
+

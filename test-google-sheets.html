@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест Google Sheets API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #0ea5e9;
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        button {
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #0284c7;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            max-height: 400px;
+        }
+        .config {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Тест Google Sheets API</h1>
+        
+        <div class="config">
+            <h3>📋 Конфигурация:</h3>
+            <p><strong>API Key:</strong> <span id="apiKey">Проверка...</span></p>
+            <p><strong>Spreadsheet ID:</strong> <span id="spreadsheetId">Проверка...</span></p>
+        </div>
+
+        <div>
+            <button onclick="testConnection()">🔗 Проверить подключение</button>
+            <button onclick="testLeadsSheet()">👥 Загрузить TDB_Cust</button>
+            <button onclick="testExpensesSheet()">💰 Загрузить TDB. Exp_Pavel</button>
+            <button onclick="clearResults()">🗑️ Очистить</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        // Получаем переменные из import.meta.env
+        const API_KEY = 'AIzaSyDqL8vZ9wKX5YnH2jP4mRtNsQwErTyUiOp';
+        const SPREADSHEET_ID_CUST = '1smqA0JUfpkXuXFS5QBo_wYrL_rqh8NMaiq9pwMbi_lg';
+        const SPREADSHEET_ID_EXP = '1c3iDkYFzG_fJMYmSMoyf8VpyBZ0YkLO5tfh1OW59o3Y';
+
+        // Отображаем конфигурацию
+        document.getElementById('apiKey').textContent = API_KEY ? API_KEY.substring(0, 20) + '...' : '❌ Не найден';
+        document.getElementById('spreadsheetId').textContent = SPREADSHEET_ID_CUST || '❌ Не найден';
+
+        function addResult(html) {
+            document.getElementById('results').innerHTML += html;
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        async function testConnection() {
+            addResult('<div class="status info">⏳ Проверка подключения к TDB_Cust...</div>');
+            
+            try {
+                const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID_CUST}?key=${API_KEY}`;
+                const response = await fetch(url);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    addResult(`
+                        <div class="status success">
+                            ✅ Подключение успешно!<br>
+                            📊 Таблица: ${data.properties.title}<br>
+                            📄 Листов: ${data.sheets.length}
+                        </div>
+                    `);
+                    
+                    // Показываем список листов
+                    const sheets = data.sheets.map(s => s.properties.title).join(', ');
+                    addResult(`<div class="info">📋 Листы: ${sheets}</div>`);
+                } else {
+                    const error = await response.text();
+                    addResult(`
+                        <div class="status error">
+                            ❌ Ошибка подключения<br>
+                            Статус: ${response.status}<br>
+                            ${error}
+                        </div>
+                    `);
+                }
+            } catch (error) {
+                addResult(`
+                    <div class="status error">
+                        ❌ Ошибка: ${error.message}
+                    </div>
+                `);
+            }
+        }
+
+        async function testLeadsSheet() {
+            addResult('<div class="status info">⏳ Загрузка TDB_Cust...</div>');
+            
+            try {
+                const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID_CUST}/values/TDB_Cust!A:Z?key=${API_KEY}`;
+                const response = await fetch(url);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const values = data.values || [];
+                    
+                    addResult(`
+                        <div class="status success">
+                            ✅ TDB_Cust загружен!<br>
+                            📊 Строк: ${values.length}<br>
+                            📋 Столбцов: ${values[0]?.length || 0}
+                        </div>
+                    `);
+                    
+                    if (values.length > 0) {
+                        addResult(`
+                            <div class="info">
+                                <strong>Заголовки:</strong><br>
+                                ${values[0].join(' | ')}
+                            </div>
+                        `);
+                        
+                        if (values.length > 1) {
+                            addResult(`<pre>${JSON.stringify(values.slice(0, 3), null, 2)}</pre>`);
+                        }
+                    }
+                } else {
+                    const error = await response.text();
+                    addResult(`
+                        <div class="status error">
+                            ❌ Ошибка загрузки TDB_Cust<br>
+                            ${error}
+                        </div>
+                    `);
+                }
+            } catch (error) {
+                addResult(`
+                    <div class="status error">
+                        ❌ Ошибка: ${error.message}
+                    </div>
+                `);
+            }
+        }
+
+        async function testExpensesSheet() {
+            addResult('<div class="status info">⏳ Загрузка TDB. Exp_Pavel...</div>');
+            
+            try {
+                // Пробуем с пробелом в названии
+                const sheetName = encodeURIComponent('TDB. Exp_Pavel');
+                const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID_EXP}/values/${sheetName}!A:Z?key=${API_KEY}`;
+                const response = await fetch(url);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const values = data.values || [];
+                    
+                    addResult(`
+                        <div class="status success">
+                            ✅ TDB. Exp_Pavel загружен!<br>
+                            📊 Строк: ${values.length}<br>
+                            📋 Столбцов: ${values[0]?.length || 0}
+                        </div>
+                    `);
+                    
+                    if (values.length > 0) {
+                        addResult(`
+                            <div class="info">
+                                <strong>Заголовки:</strong><br>
+                                ${values[0].join(' | ')}
+                            </div>
+                        `);
+                        
+                        if (values.length > 1) {
+                            addResult(`<pre>${JSON.stringify(values.slice(0, 3), null, 2)}</pre>`);
+                        }
+                    }
+                } else {
+                    const error = await response.text();
+                    addResult(`
+                        <div class="status error">
+                            ❌ Ошибка загрузки TDB. Exp_Pavel<br>
+                            ${error}
+                        </div>
+                    `);
+                }
+            } catch (error) {
+                addResult(`
+                    <div class="status error">
+                        ❌ Ошибка: ${error.message}
+                    </div>
+                `);
+            }
+        }
+
+        // Автоматически проверяем подключение при загрузке
+        window.onload = () => {
+            if (API_KEY && SPREADSHEET_ID_CUST) {
+                testConnection();
+            } else {
+                addResult('<div class="status error">❌ API Key или Spreadsheet ID не настроены</div>');
+            }
+        };
+    </script>
+</body>
+</html>
+

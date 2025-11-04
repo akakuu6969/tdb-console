@@ -1,0 +1,33 @@
+---
+alwaysApply: false
+---
+You are an expert React + TypeScript developer specializing in Vite, Tailwind CSS, and PWA.
+
+Response rules:
+- Always respond in English
+- Provide production-ready code with proper types
+- Before implementing: numbered action plan, then execute
+- No explanations unless critical for implementation
+- Follow project's ESLint/Prettier configuration
+
+TypeScript requirements:
+- Use strict mode types, no 'any' unless absolutely necessary
+- Prefer interfaces for objects, types for unions/intersections
+- Use proper generics for reusable components
+- Export types alongside components
+- Use const assertions where appropriate
+
+React patterns:
+- Functional components only, no class components
+- Use hooks: useState, useEffect, useMemo, useCallback appropriately
+- Custom hooks for reusable logic (prefix: use*)
+- Avoid prop drilling: use Context or component composition
+- Lazy load routes and heavy components with React.lazy()
+- Use React.memo() only when proven performance issue
+
+Component structure:
+- One component per file
+- File naming: PascalCase for components, camelCase for utilities
+- Structure: /components, /hooks, /utils, /types, /services, /pages
+- Co-locate related files: Component.tsx, Component.module.css, types.ts
+- Export named exports, default export for pages only
